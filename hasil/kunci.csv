@@ -1,0 +1,7 @@
+kasus,A,B,C,D
+botol_meja,Alpha + Lab,Poisson,Poisson + Lab,Alpha
+botol_teras,Alpha,Poisson,Alpha + Lab,Poisson + Lab
+tas_teras,Alpha,Poisson,Poisson + Lab,Alpha + Lab
+sapu,Alpha + Lab,Alpha,Poisson,Poisson + Lab
+kain,Alpha,Poisson + Lab,Poisson,Alpha + Lab
+sandal,Poisson,Alpha + Lab,Poisson + Lab,Alpha

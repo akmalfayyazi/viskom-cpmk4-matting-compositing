@@ -233,9 +233,11 @@ def rekap(file, kunci, out):
     jumlah = []
     if not rows:
         raise ValueError("CSV belum berisi respons.")
-    for kasus in kunci:
+    for nomor, kasus in enumerate(kunci, 1):
         nama = kasus["kasus"]
-        suara = [r.get(nama, "").strip().upper() for r in rows]
+        awalan = (f"Set {nomor} - ", f"ID {nomor:02d} ")
+        kolom = next((h for h in rows[0] if h.strip().startswith(awalan)), nama)
+        suara = [(r.get(kolom) or "").strip().upper() for r in rows]
         if any(s not in list("ABCD") for s in suara):
             raise ValueError(f"Periksa kolom {nama}. Setiap jawaban harus A, B, C, atau D.")
         jumlah.append({"kasus": nama, "n": len(rows),
@@ -279,6 +281,8 @@ def eksperimen(out, sigma, respons):
 
         urut = rng.sample(range(4), 4)
         kunci.append(dict(kasus=nama, **dict(zip("ABCD", [METODE[i] for i in urut]))))
+        for opsi, j in zip("ABCD", urut):
+            simpan(out / "survei" / nama / f"{opsi}.jpg", hasil[j])
         kartu = [panel("ABCD"[i:i+2], [hasil[j] for j in urut[i:i+2]], 480,640)
                  for i in (0,2)]
         simpan(out / "survei" / f"{nama}.jpg", np.vstack(kartu))

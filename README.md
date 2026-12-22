@@ -135,11 +135,9 @@ Dari sigma 3 ke 7, kenaikan PSNR hanya sekitar 0,007 dB, sementara SSIM turun da
 
 ## Survei realisme
 
-Survei belum dilakukan. Untuk Google Form, gunakan satu gambar dari `hasil/survei/` per pertanyaan. Judul pertanyaan harus sama dengan nama berkas tanpa ekstensi, yaitu `botol_meja`, `botol_teras`, `tas_teras`, `sapu`, `kain`, dan `sandal`. Gunakan pertanyaan wajib dengan pilihan A, B, C, D. Instruksi untuk responden bisa ditaruh di deskripsi formulir.
+Untuk setiap soal, pasang A.jpg sampai D.jpg dari subfolder kasus di `hasil/survei/` langsung pada masing-masing opsi Google Forms. Kolase JPG hanya untuk pengecekan. Awali judul dengan “Set 1 - ” sampai “Set 6 - ” mengikuti urutan kasus di `hasil/kunci.csv`. Jangan acak lagi pilihan di Forms karena urutan metode sudah diacak oleh program.
 
-> Pada setiap gambar, pilih satu hasil yang menurutmu paling realistis, seolah-olah objek memang difoto di tempat itu. Perhatikan posisi, warna, dan bagian tepi objek.
-
-Urutan metode diacak per gambar. Tampilkan hanya gambar survei kepada responden. Setelah minimal lima orang menjawab, unduh CSV dari Google Form dan jalankan
+Setelah minimal lima orang menjawab, unduh CSV dari Google Form dan jalankan
 
 ```bash
 python run_all.py --responses /path/ke/respons.csv

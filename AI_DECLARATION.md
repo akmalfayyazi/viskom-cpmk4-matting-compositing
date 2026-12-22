@@ -14,22 +14,24 @@ Saya menggunakan OpenAI Codex (GPT-6) untuk membaca ketentuan tugas, mencocokkan
 
 | Bagian | Bantuan AI |
 |---|---|
-| `run_all.py` baris 1–140 | Membaca foto, menjalankan PyMatting, menempatkan objek, menghitung statistik Lab dan membuat komposit. |
-| `run_all.py` baris 141–246 | Menyusun grid, zoom, metrik alpha dan komposit, grafik ablation, dan rekap suara. |
-| `run_all.py` baris 247–356 | Menjalankan eksperimen, mengacak pilihan survei, serta menerima gambar dan mask untuk demo. |
-| `anotasi.py` baris 1–106 | Memasangkan foto, menentukan titik kontur untuk trimap dan membuat perkiraan awal dua acuan alpha dari foto. |
-| `anotasi.py` baris 107–176 | Membuat editor agar acuan alpha bisa dilukis sendiri tanpa melihat prediksi. |
+| `run_all.py` baris 1–197 | Menyiapkan pasangan foto dan trimap, membaca foto, menjalankan PyMatting, menempatkan objek, menghitung statistik Lab dan membuat komposit. |
+| `run_all.py` baris 198–305 | Menyusun grid, zoom, metrik alpha dan komposit, grafik ablation, dan rekap suara. |
+| `run_all.py` baris 306–412 | Menjalankan eksperimen, mengacak urutan metode dan menyimpan 24 gambar pilihan, serta menerima gambar dan mask untuk demo. |
+| Persiapan anotasi sebelum eksperimen | Membantu membuat editor untuk menggambar acuan manual dan kontur perkiraan untuk pengujian awal. Versi sekarang langsung membaca dua PNG manual. |
 | `requirements.txt` | Menetapkan versi paket yang dipakai saat pengujian. |
-| `HIPOTESIS.md`, `LOGBOOK.md`, `README.md`, dan deklarasi ini | Menyusun dugaan sebelum eksperimen, merangkum kegiatan dari EXIF dan pengujian, menulis cara menjalankan kode, tabel hasil, dan uraian ablation. |
+| Google Forms dan kerangka analisis | Membantu menyusun petunjuk, memasang gambar A–D, dan menyiapkan kerangka isian beserta tabel metrik untuk analisis. |
+| Bagian hipotesis awal di `HIPOTESIS.md`, `LOGBOOK.md`, `README.md`, dan deklarasi ini | Menyusun dugaan sebelum eksperimen, merangkum kegiatan dari EXIF dan pengujian, menulis cara menjalankan kode, tabel hasil, dan uraian ablation. |
 
 ## Contoh saran AI yang kurang tepat
 
 Versi awal fungsi `grid()` memasukkan latar 600 × 800 ke panel lokasi zoom 300 × 300. Saat grid botol diperiksa, meja tampak lebih lebar daripada di gambar latar pada baris atas. Kotak merah untuk area 200 × 200 juga terlihat seperti persegi panjang.
 
-Perbaikan yang dilakukan bersama pengujian oleh Codex adalah menambah margin 100 piksel di kiri dan kanan latar sebelum diperkecil. Dengan begitu kanvas menjadi 800 × 800 dan proporsi asli tetap terjaga. Grid dibuat ulang dan bentuk kotak merah dicek lagi. Perubahan ini hanya memengaruhi tampilan panel lokasi.
+Codex memperbaiki fungsi tersebut dengan menambahkan margin 100 piksel di kiri dan kanan latar sebelum diperkecil. Dengan begitu kanvas menjadi 800 × 800 dan proporsi asli tetap terjaga. Grid dibuat ulang dan bentuk kotak merah dicek lagi. Perubahan ini hanya memengaruhi tampilan panel lokasi.
 
 ## Kontribusi saya dan batas penggunaan
 
-Saya menyediakan foto asli beserta frame pendamping, mengonfirmasi bahwa bagian tubuh yang terlihat adalah milik saya, dan memilih Google Form untuk survei. Foto wajib tidak dibuat dengan AI. Saat catatan ini dibuat, saya belum menulis ulang kode secara mandiri. Perbaikan teknis di atas dilakukan oleh Codex.
+Saya memotret objek, latar, dan frame pendamping di lingkungan pribadi. Saya menggambar sendiri acuan alpha untuk tutup botol dan ujung sapu dengan editor anotasi. Kedua file PNG tersebut dipakai dalam evaluasi akhir. Kontur perkiraan dari AI hanya dipakai saat pengujian awal.
 
-Dua kontur acuan awal hanya dipakai untuk menguji perhitungan. Anotasi manual, pengumpulan suara, analisis tiga kasus gagal, dan perbandingan hipotesis dengan hasil masih perlu saya kerjakan sendiri. Data simulasi untuk menguji pembacaan CSV tidak dipakai sebagai hasil survei.
+Saya meminta agar setiap pilihan di Google Forms menampilkan gambarnya sendiri supaya responden bisa langsung memilih hasil yang mereka nilai paling realistis. Codex membantu mengubah tampilan formulir dan menyesuaikan kode rekap. Data simulasi hanya digunakan untuk menguji pembacaan CSV.
+
+Saya menggunakan kerangka isian dari Codex untuk menata pembahasan. Saya menulis sendiri perbandingan empat hipotesis dengan hasil di [HIPOTESIS.md](HIPOTESIS.md) serta analisis tiga kasus gagal di [FAILURE_ANALYSIS.md](FAILURE_ANALYSIS.md).

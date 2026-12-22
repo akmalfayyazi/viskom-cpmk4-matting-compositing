@@ -9,4 +9,7 @@
 
 ## Catatan setelah eksperimen
 
-Bagian ini diisi sendiri oleh mahasiswa. Untuk setiap dugaan, cantumkan angka atau hasil pengamatan, keputusan apakah dugaan didukung, dan alasan berdasarkan gambar.
+1. **H1 sesuai.** Di sekitar botol, alpha blending punya SSIM lebih tinggi (0,6742 vs 0,6406) dan LPIPS lebih rendah (0,1112 vs 0,2204) dibanding Poisson.
+2. **H2 sebagian sesuai.** Setelah harmonisasi, hampir semua selisih rata-rata dan simpangan baku Lab mengecil. Hanya selisih rata-rata L pada sandal yang naik dari 0,79 ke 2,34. Pada botol, penurunannya di teras juga tidak selalu lebih besar daripada di meja.
+3. **H3 sesuai.** MSE alpha di ujung serabut sapu (0,1881) hampir tiga kali lipat dari tepi botol (0,0666). Serabutnya tipis dan bercampur dengan latar.
+4. **H4 meleset.** Saya memperkirakan sigma 1 piksel (0,6742), tapi SSIM lokal tertinggi justru di sigma 3 piksel (0,6764).

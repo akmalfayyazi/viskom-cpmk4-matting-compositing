@@ -24,7 +24,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-Untuk membuat ulang tabel, grafik, dan seluruh gambar dari `data/raw/`, jalankan
+Untuk mengulang eksperimen, jalankan perintah berikut. Program membaca foto dari `data/raw/` dan dua anotasi manual dari `data/`. Rekap survei otomatis membaca `data/respons.csv`.
 
 ```bash
 python run_all.py
@@ -77,7 +77,7 @@ Kertas yang terbaca memuat tiga digit terakhir NRP, yaitu 045. Di beberapa frame
 
 ## Dari trimap ke komposit
 
-1. Foto dibaca mengikuti orientasi EXIF, lalu diubah ke 600 × 800 piksel. Di `anotasi.py`, kontur ditentukan dari posisi objek pada foto. Erosi memberi daerah pasti objek dan dilasi menentukan batas luar pita unknown. Ada coretan tambahan pada gagang sapu.
+1. Foto dibaca mengikuti orientasi EXIF, lalu diubah ke 600 × 800 piksel. Di `run_all.py`, kontur ditentukan dari posisi objek pada foto. Erosi memberi daerah pasti objek dan dilasi menentukan batas luar pita unknown. Ada coretan tambahan pada gagang sapu.
 2. `ekstrak()` di `run_all.py` menghitung alpha dengan `estimate_alpha_cf` dari PyMatting. Setelah itu `estimate_foreground_ml` memperkirakan warna objek di piksel yang bercampur dengan latar lama.
 3. `tempatkan()` mengatur ukuran dan posisi objek. Warna dari piksel objek terdekat diperpanjang ke luar kontur agar feathering tidak mengambil warna hitam dari kanvas kosong.
 4. `feather()` menghitung **C = αF + (1 − α)B** dengan alpha yang dihaluskan Gaussian. `poisson()` memakai mask α ≥ 0,5 dan `NORMAL_CLONE` untuk memadukan gradien sumber dengan kondisi batas di latar.
@@ -93,21 +93,20 @@ Kertas yang terbaca memuat tiga digit terakhir NRP, yaitu 045. Di beberapa frame
 | `lab.csv` | Mean, simpangan baku, dan selisih absolut FG dengan BG per kanal, sebelum dan sesudah harmonisasi |
 | `komposit.csv` | PSNR, SSIM dan LPIPS untuk foto penuh dan area sekitar botol |
 | `ablation.csv`, `ablation.png` | Perubahan metrik lokal saat sigma Gaussian diubah |
-| `survei/`, `kunci.csv` | Enam gambar untuk responden dan kunci urutan metode yang disimpan terpisah |
+| `survei/`, `kunci.csv` | 24 gambar pilihan untuk enam set, enam kolase untuk pengecekan, dan kunci urutan metode |
 
 ### Acuan alpha
 
 Crop tutup botol dimulai di (240, 325) dan crop ujung sapu di (380, 345). SAD adalah jumlah selisih absolut alpha pada skala 0 sampai 1. Kolom SAD_per_1000 membaginya dengan 1.000. MSE adalah rata-rata kuadrat selisih. Keduanya hanya dihitung pada area abu-abu trimap.
 
-**Status anotasi** — Saat kolom sumber berisi `kontur`, angka berasal dari perkiraan kontur berbantuan AI yang dibuat terpisah dari keluaran solver. Angka tersebut hanya untuk mengecek pipeline. Untuk penilaian dengan acuan manual, lukis kedua crop dari foto asli.
+Saya menggambar dua acuan alpha berukuran 200 × 200 piksel dari foto asli. Kedua baris di [hasil evaluasi](hasil/alpha.csv) bertanda `PNG`, artinya program memakai anotasi manual untuk menghitung selisih dengan prediksi.
 
-```bash
-python run_all.py --annotate 4025
-python run_all.py --annotate 4036
-python run_all.py
-```
+| Crop | Acuan manual | Piksel unknown | SAD | MSE |
+|---|---|---:|---:|---:|
+| [Tutup botol](hasil/crop_4025.png) | [4025](data/alpha_4025.png) | 6.312 | 663,53 | 0,0666 |
+| [Ujung sapu](hasil/crop_4036.png) | [4036](data/alpha_4036.png) | 9.211 | 2.967,29 | 0,1881 |
 
-Gambar di panel kiri. Tombol 0 untuk latar, 4 untuk objek, dan 1–3 untuk tepi semitransparan. Gunakan `[` atau `]` untuk ukuran kuas, `u` untuk membatalkan, lalu Enter untuk menyimpan sebelum menutup jendela. Panel kanan menunjukkan anotasi. Sertakan `data/alpha_4025.png` dan `data/alpha_4036.png` setelah selesai. Cek bahwa kedua baris di `alpha.csv` sudah bertanda PNG.
+Kedua PNG acuan wajib tersedia di folder `data/`. Program membacanya langsung tanpa membuka editor.
 
 ### Botol di meja
 
@@ -135,20 +134,34 @@ Dari sigma 3 ke 7, kenaikan PSNR hanya sekitar 0,007 dB, sementara SSIM turun da
 
 ## Survei realisme
 
-Untuk setiap soal, pasang A.jpg sampai D.jpg dari subfolder kasus di `hasil/survei/` langsung pada masing-masing opsi Google Forms. Kolase JPG hanya untuk pengecekan. Awali judul dengan “Set 1 - ” sampai “Set 6 - ” mengikuti urutan kasus di `hasil/kunci.csv`. Jangan acak lagi pilihan di Forms karena urutan metode sudah diacak oleh program.
+Google Forms memuat enam pertanyaan wajib. Responden memilih satu dari empat gambar A–D yang terlihat paling realistis. Program mengacak urutan metode untuk setiap set dengan seed 45 dan menyimpan pemetaannya di [kunci survei](hasil/kunci.csv).
 
-Setelah minimal lima orang menjawab, unduh CSV dari Google Form dan jalankan
+Enam responden menjawab seluruh pertanyaan. Setiap orang memberikan satu suara per set, sehingga ada **36 suara**. Berikut [rekap per metode](hasil/suara.csv).
 
-```bash
-python run_all.py --responses /path/ke/respons.csv
-```
+| Set | Objek dan latar | Alpha | Alpha + Lab | Poisson | Poisson + Lab |
+|---|---|---:|---:|---:|---:|
+| 1 | [Botol di meja](hasil/survei/botol_meja/) | 5 | 1 | 0 | 0 |
+| 2 | [Botol di teras](hasil/survei/botol_teras/) | 5 | 1 | 0 | 0 |
+| 3 | [Tas di teras](hasil/survei/tas_teras/) | 6 | 0 | 0 | 0 |
+| 4 | [Sapu di depan meja marmer](hasil/survei/sapu/) | 6 | 0 | 0 | 0 |
+| 5 | [Kain di meja dapur](hasil/survei/kain/) | 4 | 2 | 0 | 0 |
+| 6 | [Sandal di keset](hasil/survei/sandal/) | 5 | 1 | 0 | 0 |
+| | **Total suara** | **31** | **5** | **0** | **0** |
+| | **Persentase** | **86,11%** | **13,89%** | **0%** | **0%** |
 
-Jumlah suara per metode dan per kasus tersimpan di `hasil/suara.csv`. Kolom lain seperti timestamp diabaikan. Simpan data pribadi responden di luar repo.
+Alpha blending tanpa harmonisasi mendapat suara terbanyak di keenam set. Semua responden memilihnya pada gambar tas dan sapu. Pilihan paling beragam ada pada gambar kain, dengan empat suara untuk Alpha dan dua untuk Alpha + Lab.
 
-## Analisis pribadi yang masih perlu diisi
+Satu respons masuk saat gambar masih ditampilkan dalam kolase. Setelah tampilan diubah menjadi satu gambar per pilihan, urutan A–D tetap sama. Hasil ini menggambarkan preferensi enam responden pada gambar yang diuji.
 
-- Bandingkan setiap dugaan di [HIPOTESIS.md](HIPOTESIS.md) dengan hasil pengukuran dan survei.
-- Pilih tiga kasus dari `hasil/grid/`. Untuk tiap kasus, sertakan gambar dan zoom, sebutkan bagian yang terlihat bermasalah, jelaskan penyebabnya berdasarkan teori, lalu usulkan perbaikan.
+### Membuat ulang rekap
+
+Jalankan `python run_all.py` untuk membuat ulang seluruh folder `hasil/`, termasuk [rekap suara](hasil/suara.csv). Program membaca jawaban dari `data/respons.csv` dan mengabaikan kolom waktu. Untuk memakai berkas lain, jalankan `python run_all.py --responses path/ke/respons.csv`.
+
+## Analisis dan catatan pengerjaan
+
+- [Hipotesis dan hasil eksperimen](HIPOTESIS.md) memuat empat dugaan awal dan pembahasannya setelah pengujian.
+- [Analisis tiga kasus gagal](FAILURE_ANALYSIS.md) membahas botol di meja, kain, dan tas di teras, lengkap dengan gambar dan zoom.
+- [Logbook](LOGBOOK.md) mencatat proses pengerjaan. [Deklarasi AI](AI_DECLARATION.md) menjelaskan bagian yang dibantu AI dan contoh koreksinya.
 
 ## Acuan
 

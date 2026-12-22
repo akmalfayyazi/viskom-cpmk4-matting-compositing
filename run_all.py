@@ -9,7 +9,64 @@ import numpy as np
 from PIL import Image, ImageOps
 from pymatting import estimate_alpha_cf, estimate_foreground_ml
 
-from anotasi import PASANGAN, CROP, acuan, editor, pita, trimap
+# Nomor foto utama dan bukti lokasi, sesuai nama berkas di data/raw.
+PASANGAN = {4025: 4026, 4027: 4028, 4030: 4031, 4032: 4069, 4034: 4060,
+            4036: 4066, 4038: 4059, 4061: 4062, 4064: 4065, 4067: 4068}
+
+# Garis luar kasar untuk trimap. Radius pita unknown berbeda sesuai jenis tepi.
+KONTUR = {
+    4025: (7, [(278,386),(288,367),(311,356),(345,355),(375,365),(390,381),
+               (401,388),(401,405),(391,408),(391,422),(404,445),(401,474),
+               (381,641),(370,659),(347,673),(314,675),(286,662),(269,640),
+               (262,447),(278,417),(272,415),(271,389)]),
+    4027: (8, [(100,472),(109,467),(113,435),(130,388),(139,333),(158,270),
+               (184,234),(214,212),(260,194),(301,194),(368,207),(402,230),
+               (429,263),(432,289),(459,385),(462,412),(491,422),(486,458),
+               (487,543),(474,638),(464,648),(400,668),(267,683),(193,683),
+               (168,670),(148,614),(134,614),(122,593),(132,573)]),
+    4030: (6, [(215,413),(183,401),(164,383),(162,349),(173,321),(200,297),
+               (239,282),(266,284),(345,303),(349,312),(468,351),(489,369),
+               (495,395),(491,429),(478,450),(457,457),(476,469),(487,496),
+               (486,536),(472,569),(454,580),(298,577),(191,564),(158,549),
+               (141,523),(135,484),(142,448),(167,424),(191,417)]),
+    4036: (10, [(104,288),(132,270),(180,284),(222,281),(299,292),(354,318),
+                (403,340),(472,370),(516,414),(558,439),(567,492),(512,500),
+                (524,521),(467,501),(394,526),(346,555),(316,562),(294,560),
+                (292,584),(275,799),(257,799),(271,584),(272,550),(209,517),
+                (172,482),(155,433),(135,375)]),
+    4064: (8, [(193,799),(191,780),(203,761),(193,715),(198,699),(218,679),
+               (213,646),(225,630),(208,586),(218,555),(240,498),(263,481),
+               (260,461),(271,422),(274,349),(306,188),(329,157),(352,134),
+               (361,88),(398,100),(416,81),(437,93),(448,162),(441,433),
+               (450,473),(425,491),(420,522),(406,531),(423,581),(409,625),
+               (358,689),(302,722),(256,749),(268,769),(267,799),(224,799),
+               (232,758),(204,799)])
+}
+
+
+def trimap(nomor):
+    radius, titik = KONTUR[nomor]
+    mask = np.zeros((800, 600), np.uint8)
+    cv2.fillPoly(mask, [np.array(titik, np.int32)], 255)
+    tri = pita(mask, radius)
+    if nomor == 4036:
+        # Gagang lebih tipis dari dua kali radius. Tandai bagian tengahnya.
+        cv2.line(tri, (282, 571), (265, 799), 255, 4)
+        cv2.line(tri, (122, 315), (150, 379), 128, 26)
+        cv2.line(tri, (459, 504), (526, 520), 128, 21)
+    return tri
+
+
+def pita(mask, radius):
+    ukuran = (2 * radius + 1,) * 2
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, ukuran)
+    dalam = cv2.erode(mask, kernel)
+    luar = cv2.dilate(mask, kernel)
+    return np.where(dalam == luar, dalam, 128).astype(np.uint8)
+
+
+# Acuan terpisah dari trimap dan hasil solver. Titik lokal pada dua crop 200 px.
+CROP = {4025: (240, 325), 4036: (380, 345)}
 
 ROOT = Path(__file__).resolve().parent
 RAW = ROOT / "data/raw"
@@ -172,7 +229,7 @@ def ukur_alpha(out, nomor, img, tri, alpha):
     x, y = CROP[nomor]
     area = np.s_[y:y+200, x:x+200]
     file = ROOT / f"data/alpha_{nomor}.png"
-    gt = np.asarray(baca(file, True)) / 255 if file.exists() else acuan(nomor)
+    gt = np.asarray(baca(file, True)) / 255
     if gt.shape != (200, 200):
         raise ValueError(f"{file} harus berukuran 200 x 200.")
     unknown = tri[area] == 128
@@ -182,7 +239,7 @@ def ukur_alpha(out, nomor, img, tri, alpha):
                     [img[area], tri[area], byte(alpha[area]), byte(gt),
                      byte(err * unknown)], 300, 300)
     simpan(out / f"crop_{nomor}.png", banding)
-    return dict(foto=nomor, sumber="PNG" if file.exists() else "kontur",
+    return dict(foto=nomor, sumber="PNG",
                 n_unknown=selisih.size, SAD=selisih.sum(),
                 SAD_per_1000=selisih.sum()/1000, MSE=(selisih**2).mean())
 
@@ -289,8 +346,7 @@ def eksperimen(out, sigma, respons):
     tabel(out / "kunci.csv", kunci)
     tabel(out / "alpha.csv", alpha_rows)
     tabel(out / "lab.csv", lab_rows)
-    if respons:
-        rekap(respons, kunci, out)
+    rekap(respons or ROOT / "data/respons.csv", kunci, out)
 
 
 def demo(args, out):
@@ -325,7 +381,6 @@ def demo(args, out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--annotate", type=int, choices=CROP, help="Lukis acuan alpha 200 x 200")
     p.add_argument("--trimap", action="store_true", help="Paksa mask dibaca sebagai trimap")
     p.add_argument("--image", type=Path, help="Foto objek baru untuk demo")
     p.add_argument("--mask", type=Path, help="Mask biner atau trimap 0/128/255")
@@ -346,9 +401,6 @@ def main():
     cv2.setRNGSeed(SEED)
     np.random.seed(SEED)
     out = args.out or ROOT / ("demo" if args.image else "hasil")
-    if args.annotate:
-        editor(foto(args.annotate), args.annotate, ROOT / f"data/alpha_{args.annotate}.png")
-        return
     if args.image:
         demo(args, out)
     else:
